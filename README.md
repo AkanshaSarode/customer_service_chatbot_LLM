@@ -93,7 +93,25 @@ The API documentation is available at `http://127.0.0.1:8000/docs`.
 - `POST /knowledge-base/rebuild` creates the FAISS index from `dataset/dataset.csv`.
 - `POST /chat` accepts `{"question": "Do you provide any virtual internship?"}` and returns an answer.
 
-The API has no authentication; keep it bound to localhost unless authentication is added before exposing it to a network.
+The `/chat` and `/knowledge-base/rebuild` routes require a bearer token configured as `API_ACCESS_TOKEN` in `.env`. `/health` and `/metrics` remain public.
+
+## Deployment
+
+### Streamlit Community Cloud
+
+1. Create a Community Cloud app from this repository's `main` branch and set the app file to `src/main.py`.
+2. In the app's settings, add `GOOGLE_API_KEY` as a root-level secret. Streamlit exposes root-level secrets as environment variables, which this app reads.
+3. After the app starts, click **Create Knowledgebase**. Community Cloud's local app storage is temporary, so rebuild the index if the app restarts and the knowledge base is missing.
+
+Never commit `.env` or Streamlit secrets to GitHub.
+
+### Render API
+
+1. In Render, create a new Blueprint from this repository. The root `render.yaml` configures the API service, installs dependencies, builds the FAQ index, starts Uvicorn, and uses `/health` as its health check.
+2. Enter `GOOGLE_API_KEY` and a strong, unique `API_ACCESS_TOKEN` when Render prompts for the secret environment variables. Do not reuse your Google API key as the API token.
+3. Use the service URL for API calls. `/health` and `/metrics` are public; `/chat` and `/knowledge-base/rebuild` require `Authorization: Bearer <API_ACCESS_TOKEN>`.
+
+The API token is required for the billable chat and rebuild routes. If it is missing, those routes fail closed with HTTP 503. Render's free web services may sleep when idle and can take time to wake up.
 
 ## Sample Questions
   - Do you guys provide internship and also do you offer EMI payments?

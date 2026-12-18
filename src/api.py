@@ -1,9 +1,11 @@
+import hmac
 import logging
+import os
 import time
 from functools import lru_cache
 from threading import Lock
 
-from fastapi import FastAPI, HTTPException, Request
+from fastapi import Depends, FastAPI, Header, HTTPException, Request
 from pydantic import BaseModel, Field
 
 from .logging_config import setup_logger
@@ -107,6 +109,30 @@ class KnowledgeBaseResponse(BaseModel):
     documents: int
 
 
+def require_api_token(authorization: str | None = Header(default=None)) -> None:
+    expected_token = os.getenv("API_ACCESS_TOKEN")
+    if not expected_token:
+        raise HTTPException(
+            status_code=503,
+            detail="API_ACCESS_TOKEN is not configured.",
+        )
+
+    scheme, separator, supplied_token = (authorization or "").partition(" ")
+    if (
+        scheme.lower() != "bearer"
+        or not separator
+        or not hmac.compare_digest(
+            supplied_token.encode("utf-8"),
+            expected_token.encode("utf-8"),
+        )
+    ):
+        raise HTTPException(
+            status_code=401,
+            detail="A valid bearer token is required.",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+
+
 @lru_cache(maxsize=1)
 def _get_qa_chain():
     return get_qa_chain()
@@ -125,7 +151,11 @@ def monitoring_metrics():
     }
 
 
-@app.post("/chat", response_model=ChatResponse)
+@app.post(
+    "/chat",
+    response_model=ChatResponse,
+    dependencies=[Depends(require_api_token)],
+)
 def chat(request: ChatRequest):
     question = request.question.strip()
     if not question:
@@ -143,7 +173,11 @@ def chat(request: ChatRequest):
     return ChatResponse(answer=answer)
 
 
-@app.post("/knowledge-base/rebuild", response_model=KnowledgeBaseResponse)
+@app.post(
+    "/knowledge-base/rebuild",
+    response_model=KnowledgeBaseResponse,
+    dependencies=[Depends(require_api_token)],
+)
 def rebuild_knowledge_base():
     try:
         document_count = create_vector_db()
