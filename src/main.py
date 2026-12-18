@@ -1,10 +1,16 @@
 import logging
+import sys
 import time
 from functools import lru_cache
+from pathlib import Path
 
 import streamlit as st
 from fastapi import FastAPI, HTTPException, Request
 from pydantic import BaseModel, Field
+
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
+if str(PROJECT_ROOT) not in sys.path:
+    sys.path.insert(0, str(PROJECT_ROOT))
 
 from src.conversation_memory import ConversationMemory
 from src.logging_config import setup_logger
