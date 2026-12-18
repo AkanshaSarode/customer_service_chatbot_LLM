@@ -24,11 +24,30 @@ class InvalidLLMResponseError(RuntimeError):
     pass
 
 
-def get_qa_chain() -> RetrievalQA:
+def _read_streamlit_secret(name: str) -> str | None:
+    import streamlit as st
+
+    try:
+        value = st.secrets.get(name)
+    except FileNotFoundError:
+        return None
+
+    return value if isinstance(value, str) else None
+
+
+def _get_google_api_key() -> str | None:
     api_key = os.getenv("GOOGLE_API_KEY")
+    if api_key and api_key != "your_api_key_here":
+        return api_key
+
+    return _read_streamlit_secret("GOOGLE_API_KEY")
+
+
+def get_qa_chain() -> RetrievalQA:
+    api_key = _get_google_api_key()
     if not api_key or api_key == "your_api_key_here":
         raise ValueError(
-            "Set GOOGLE_API_KEY in the .env file to a valid Google AI API key."
+            "Set GOOGLE_API_KEY in .env or Streamlit secrets to a valid Google AI API key."
         )
 
     llm = ChatGoogleGenerativeAI(

@@ -30,10 +30,11 @@ This project uses LangChain, a Google Gemini model for answers, and Hugging Face
 ```bash
   pip install -r requirements.txt
 ```
-4. Add a Google AI API key to the `.env` file for generating chatbot answers:
+4. Add your Google AI API key to `.env` for generating chatbot answers. If you use the REST API locally, also set a separate random `API_ACCESS_TOKEN`:
 
 ```bash
   GOOGLE_API_KEY="your_api_key_here"
+  API_ACCESS_TOKEN="your_long_random_token"
 ```
 ## Usage
 
@@ -100,7 +101,7 @@ The `/chat` and `/knowledge-base/rebuild` routes require a bearer token configur
 ### Streamlit Community Cloud
 
 1. Create a Community Cloud app from this repository's `main` branch and set the app file to `src/main.py`.
-2. In the app's settings, add `GOOGLE_API_KEY` as a root-level secret. Streamlit exposes root-level secrets as environment variables, which this app reads.
+2. In the app's settings, add `GOOGLE_API_KEY` as a root-level secret. The app reads it from Streamlit secrets or the environment.
 3. After the app starts, click **Create Knowledgebase**. Community Cloud's local app storage is temporary, so rebuild the index if the app restarts and the knowledge base is missing.
 
 Never commit `.env` or Streamlit secrets to GitHub.
